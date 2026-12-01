@@ -16,6 +16,9 @@ import {
 import log from '../lib/supervisor-console';
 
 import * as deviceState from '../device-state';
+import { startReconcile } from '../device-state/dc-reconcile';
+import * as applicationManager from '../compose/application-manager';
+import * as serviceManager from '../compose/service-manager';
 import * as globalEventBus from '../event-bus';
 import * as TargetState from './poll';
 import * as logger from '../logging';
@@ -150,6 +153,14 @@ export async function start() {
 	readyForUpdates = true;
 	log.debug('Starting target state poll');
 	void TargetState.startPoll();
+	startReconcile({
+		getTarget: applicationManager.getTargetApps,
+		getContainers: () => serviceManager.getAll(),
+		isApplying: deviceState.isApplyInProgress,
+		triggerApply: () => {
+			deviceState.triggerApplyTarget();
+		},
+	});
 	// Update and apply new target state
 	TargetState.emitter.on(
 		'target-state-update',
